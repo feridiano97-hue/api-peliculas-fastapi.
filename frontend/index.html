@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CineVault — Acceso y Catálogo</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body {
+      background: #070b14;
+      color: #eef4ff;
+      min-height: 100vh;
+      padding: 24px;
+    }
+    .wrap { max-width: 1080px; margin: 0 auto; display: grid; gap: 20px; }
+    .top-bar {
+      background: #0e1626;
+      border: 1px solid rgba(0, 245, 160, 0.25);
+      border-radius: 14px;
+      padding: 16px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .title {
+      font-size: 1.35rem;
+      font-weight: 700;
+      background: linear-gradient(90deg, #00f5a0, #00d9f5);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .row-inline { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    input {
+      background: #131f35;
+      color: #eef4ff;
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.92rem;
+    }
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-main { background: linear-gradient(90deg, #00f5a0, #00d9f5); color: #041018; }
+    .btn-sec { background: #131f35; color: #eef4ff; border: 1px solid rgba(255,255,255,0.15); }
+    .btn-edit { background: #ffb703; color: #161103; }
+    .btn-del { background: #ff4d6d; color: #fff; }
+    .msg {
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: #0e1626;
+      border: 1px solid rgba(0, 245, 160, 0.35);
+      color: #00f5a0;
+      font-size: 0.9rem;
+    }
+    .msg.err { border-color: rgba(255, 77, 109, 0.5); color: #ff8fa3; }
+    .login-card {
+      max-width: 420px;
+      margin: 24px auto;
+      background: #0e1626;
+      border: 1px solid rgba(0, 245, 160, 0.25);
+      border-radius: 16px;
+      padding: 24px;
+      display: grid;
+      gap: 14px;
+    }
+    .app-grid { display: none; grid-template-columns: 340px 1fr; gap: 20px; }
+    .app-grid.active { display: grid; }
+    @media (max-width: 860px) { .app-grid.active { grid-template-columns: 1fr; } }
+    .panel {
+      background: #0e1626;
+      border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 16px;
+      padding: 20px;
+      display: grid;
+      gap: 12px;
+      align-content: start;
+    }
+    .panel h2 { color: #00f5a0; font-size: 1.05rem; }
+    .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+    .item {
+      background: #131f35;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px;
+      padding: 14px;
+      display: grid;
+      gap: 8px;
+    }
+    .muted { color: #8fa2c7; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top-bar">
+      <div class="title">CineVault — Portal de Películas</div>
+      <div class="row-inline">
+        <input id="apiUrl" type="text" value="http://127.0.0.1:4000" style="width: 240px;" />
+        <button id="logoutBtn" class="btn-sec" onclick="logout()" style="display:none;">Cerrar sesión</button>
+      </div>
+    </div>
+
+    <div id="msgBox" class="msg">Inicia sesión con tu cuenta para acceder al panel.</div>
+
+    <!-- PÁGINA DE INICIO DE SESIÓN -->
+    <section id="loginView" class="login-card">
+      <h2 style="color:#00f5a0;">Iniciar Sesión</h2>
+      <p class="muted">Autenticación JWT contra el endpoint <code>/login</code></p>
+      <form id="loginForm" style="display:grid; gap:10px;">
+        <input id="email" type="email" value="castillo07@gmail.com" placeholder="Correo" required />
+        <input id="password" type="password" value="vegeta777" placeholder="Contraseña" required />
+        <button class="btn-main" type="submit">Entrar</button>
+      </form>
+    </section>
+
+    <!-- PANEL PRINCIPAL TRAS INICIAR SESIÓN -->
+    <main id="appView" class="app-grid">
+      <section class="panel">
+        <h2 id="formHeading">Agregar Película (POST)</h2>
+        <form id="movieForm" style="display:grid; gap:10px;">
+          <input id="movieId" type="hidden" />
+          <input id="title" type="text" placeholder="Título (5–60 car.)" minlength="5" maxlength="60" required />
+          <input id="overview" type="text" placeholder="Sinopsis (15–60 car.)" minlength="15" maxlength="60" required />
+          <input id="year" type="number" value="2024" placeholder="Año" required />
+          <input id="rating" type="number" step="0.1" min="1" max="10" value="8.5" placeholder="Rating (1–10)" required />
+          <input id="category" type="text" placeholder="Categoría (3–15 car.)" minlength="3" maxlength="15" required />
+          <div class="row-inline">
+            <button class="btn-main" type="submit" style="flex:1;" id="saveBtn">Guardar</button>
+            <button class="btn-sec" type="button" onclick="clearForm()">Limpiar</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h2>Películas Registradas</h2>
+          <button class="btn-sec" onclick="fetchMovies()">Refrescar</button>
+        </div>
+        <div id="moviesContainer" class="list"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    let token = sessionStorage.getItem("token") || "";
+
+    function showMsg(text, isErr = false) {
+      const el = document.getElementById("msgBox");
+      el.textContent = text;
+      el.className = isErr ? "msg err" : "msg";
+    }
+
+    function api() {
+      return document.getElementById("apiUrl").value.trim().replace(/\/+$/, "");
+    }
+
+    function headers() {
+      return {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + token
+      };
+    }
+
+    function setAuthenticated(active) {
+      document.getElementById("loginView").style.display = active ? "none" : "grid";
+      document.getElementById("appView").className = active ? "app-grid active" : "app-grid";
+      document.getElementById("logoutBtn").style.display = active ? "inline-block" : "none";
+    }
+
+    function logout() {
+      token = "";
+      sessionStorage.removeItem("token");
+      setAuthenticated(false);
+      showMsg("Sesión cerrada.");
+    }
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const r = await fetch(`${api()}/login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: document.getElementById("email").value.trim(),
+            password: document.getElementById("password").value
+          })
+        });
+        const data = await r.json();
+        if (!r.ok || !data.token) throw new Error(data.detail || "Credenciales inválidas");
+        token = data.token;
+        sessionStorage.setItem("token", token);
+        setAuthenticated(true);
+        showMsg("Sesión iniciada correctamente con JWT.");
+        await fetchMovies();
+      } catch (err) {
+        showMsg("Error de login: " + err.message, true);
+      }
+    });
+
+    async function fetchMovies() {
+      try {
+        const r = await fetch(`${api()}/movies`, { headers: headers() });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.detail || `HTTP ${r.status}`);
+        renderList(Array.isArray(data) ? data : []);
+      } catch (err) {
+        showMsg("Error al cargar películas: " + err.message, true);
+      }
+    }
+
+    function renderList(movies) {
+      const box = document.getElementById("moviesContainer");
+      if (!movies.length) {
+        box.innerHTML = `<p class="muted">Sin películas registradas.</p>`;
+        return;
+      }
+      box.innerHTML = movies.map(m => `
+        <div class="item">
+          <strong>#${m.id} ${esc(m.title)}</strong>
+          <span class="muted">${esc(m.category)} · ${m.year} · ★ ${m.rating}</span>
+          <p class="muted">${esc(m.overview)}</p>
+          <div class="row-inline">
+            <button class="btn-edit" style="flex:1; padding:7px;" onclick='editMovie(${JSON.stringify(m)})'>Editar</button>
+            <button class="btn-del" style="flex:1; padding:7px;" onclick="removeMovie(${m.id})">Borrar</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function esc(v) {
+      return String(v ?? "").replace(/[&<>"']/g, c => ({
+        "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+      }[c]));
+    }
+
+    function editMovie(m) {
+      document.getElementById("movieId").value = m.id;
+      document.getElementById("title").value = m.title;
+      document.getElementById("overview").value = m.overview;
+      document.getElementById("year").value = m.year;
+      document.getElementById("rating").value = m.rating;
+      document.getElementById("category").value = m.category;
+      document.getElementById("formHeading").textContent = `Editar Película #${m.id} (PUT)`;
+      document.getElementById("saveBtn").textContent = "Actualizar";
+    }
+
+    function clearForm() {
+      document.getElementById("movieId").value = "";
+      document.getElementById("movieForm").reset();
+      document.getElementById("year").value = 2024;
+      document.getElementById("rating").value = 8.5;
+      document.getElementById("formHeading").textContent = "Agregar Película (POST)";
+      document.getElementById("saveBtn").textContent = "Guardar";
+    }
+
+    document.getElementById("movieForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = document.getElementById("movieId").value;
+      const body = {
+        id: id ? Number(id) : null,
+        title: document.getElementById("title").value.trim(),
+        overview: document.getElementById("overview").value.trim(),
+        year: Number(document.getElementById("year").value),
+        rating: Number(document.getElementById("rating").value),
+        category: document.getElementById("category").value.trim()
+      };
+      try {
+        const r = await fetch(id ? `${api()}/movies/${id}` : `${api()}/movies`, {
+          method: id ? "PUT" : "POST",
+          headers: headers(),
+          body: JSON.stringify(body)
+        });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.detail || data.message || `HTTP ${r.status}`);
+        showMsg(id ? `Película #${id} actualizada.` : "Película guardada.");
+        clearForm();
+        await fetchMovies();
+      } catch (err) {
+        showMsg("Error al guardar: " + err.message, true);
+      }
+    });
+
+    async function removeMovie(id) {
+      if (!confirm(`¿Eliminar película #${id}?`)) return;
+      try {
+        const r = await fetch(`${api()}/movies/${id}`, { method: "DELETE", headers: headers() });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.detail || data.message || `HTTP ${r.status}`);
+        showMsg(`Película #${id} eliminada.`);
+        await fetchMovies();
+      } catch (err) {
+        showMsg("Error al eliminar: " + err.message, true);
+      }
+    }
+
+    if (token) {
+      setAuthenticated(true);
+      fetchMovies();
+    } else {
+      setAuthenticated(false);
+    }
+  </script>
+</body>
+</html>
